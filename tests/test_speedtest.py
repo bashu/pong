@@ -19,11 +19,27 @@ def test_run_speedtest_downloads_url_count_times(mocked_responses):
     assert len(mocked_responses.calls) == 3
 
 
-def test_run_speedtest_fails_on_http_error(mocked_responses):
+def test_run_speedtest_yields_error_on_http_error(mocked_responses):
     mocked_responses.get(URL, status=404)
 
-    with pytest.raises(SpeedTestError, match="404 Client Error"):
-        list(run_speedtest(URL))
+    [error] = run_speedtest(URL, count=1)
+
+    assert isinstance(error, SpeedTestError)
+    assert str(error).startswith("404 Client Error")
+
+
+def test_run_speedtest_continues_after_failed_download(mocked_responses):
+    mocked_responses.get(URL, body=b"x" * 1000)
+    mocked_responses.get(URL, status=404)
+    mocked_responses.get(URL, body=b"x" * 1000)
+
+    results = list(run_speedtest(URL, count=3))
+
+    assert [type(result) for result in results] == [
+        DownloadResult,
+        SpeedTestError,
+        DownloadResult,
+    ]
 
 
 def test_calculate_statistics_summarizes_downloads():

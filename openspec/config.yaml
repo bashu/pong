@@ -8,6 +8,12 @@ schema: spec-driven
 #   context: |
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
+context: |
+  pong is a ping-like CLI: keep output, flags and exit codes close to ping where it makes sense.
+  No new runtime dependencies without explicit approval.
+  Logging is for errors only (stderr); normal output is print to stdout.
+  No config files or environment variables for behavior; everything goes through CLI flags.
+  Write all artifacts in English, short and plain.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
@@ -18,6 +24,14 @@ schema: spec-driven
 #       - Always state what is out of scope
 #     tasks:
 #       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Always state what is out of scope
+  specs:
+    - Describe observable behavior (output, exit codes), not implementation
+  tasks:
+    - Include README.md update when user-visible behavior changes
+    - Include tests for every new scenario
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.

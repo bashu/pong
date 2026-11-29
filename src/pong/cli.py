@@ -13,8 +13,6 @@ from .speedtest import (
     run_speedtest,
 )
 
-logger = logging.getLogger(__name__)
-
 # Shells report a process killed by a signal as 128 + its number, and command line tools follow this.
 EXIT_INTERRUPTED = 130  # SIGINT (2), Ctrl+C
 EXIT_BROKEN_PIPE = 141  # SIGPIPE (13), like ping
@@ -43,12 +41,16 @@ def get_host(url: str) -> str:
         return url
 
 
-def print_statistics(host: str, results: list[DownloadResult]) -> None:
-    """Print a ping-style summary of the completed downloads."""
+def print_statistics(host: str, made: int, results: list[DownloadResult]) -> None:
+    """Print a ping-style summary of the downloads made and the completed ones among them."""
     print(f"\n--- {host} pong statistics ---")
+    failed_percent = (made - len(results)) / made * 100 if made else 0
+    downloads = (
+        f"{made} downloads, {len(results)} completed, {failed_percent:.1f}% failed"
+    )
 
     if not results:
-        print("0 downloads completed")
+        print(downloads)
         return
 
     summary = calculate_statistics(results)
@@ -59,7 +61,7 @@ def print_statistics(host: str, results: list[DownloadResult]) -> None:
         summary.stddev_seconds,
     )
     print(
-        f"{summary.count} downloads completed, {summary.total_bytes} bytes received in {summary.total_seconds:.3f} s"
+        f"{downloads}, {summary.total_bytes} bytes received in {summary.total_seconds:.3f} s"
     )
     print(
         f"time min/avg/max/stddev = {'/'.join(f'{seconds * 1000:.1f}' for seconds in times)} ms"
@@ -109,12 +111,19 @@ def main() -> int:
 def run_pong(url: str, *, count: int) -> int:
     """Download the URL the given number of times, print ping-style results and return the exit code."""
     host = get_host(url)
+    made = 0
     results = []
-    exit_code = 0
     print(f"PONG {url}: {count} downloads", flush=True)
 
     try:
         for seq, result in enumerate(run_speedtest(url, count=count), start=1):
+            made = seq
+
+            # Like ping with a lost packet, a failed download is a result line and the series goes on.
+            if isinstance(result, SpeedTestError):
+                print(f"Download failed for seq={seq}: {result}", flush=True)
+                continue
+
             results.append(result)
             print(
                 f"{result.size_bytes} bytes from {host}: seq={seq} "
@@ -122,14 +131,9 @@ def run_pong(url: str, *, count: int) -> int:
                 flush=True,
             )
 
-    except SpeedTestError as error:
-        logger.error("%s", error)
-        exit_code = 1
-
     except KeyboardInterrupt:
         # Like ping, Ctrl+C stops the series and still shows what was measured.
-        if not results:
-            exit_code = 1
+        pass
 
-    print_statistics(host, results)
-    return exit_code
+    print_statistics(host, made, results)
+    return 0 if results else 1

@@ -35,10 +35,11 @@ def run_speedtest(
     *,
     count: int = REQUEST_COUNT,
     timeout: float = DEFAULT_TIMEOUT,
-) -> Iterator[DownloadResult]:
+) -> Iterator[DownloadResult | SpeedTestError]:
     """Download the URL several times in a row, waiting for each response to finish.
 
-    Results are yielded one by one as soon as each download completes.
+    Each download yields its result as soon as it completes, or the SpeedTestError it failed with,
+    and the series goes on, like ping after a lost packet.
     """
 
     if count < 1:
@@ -47,13 +48,19 @@ def run_speedtest(
     return _run_speedtest(url, count=count, timeout=timeout)
 
 
-def _run_speedtest(url: str, *, count: int, timeout: float) -> Iterator[DownloadResult]:
+def _run_speedtest(
+    url: str, *, count: int, timeout: float
+) -> Iterator[DownloadResult | SpeedTestError]:
 
     with requests.Session() as session:
         session.headers["User-Agent"] = USER_AGENT
 
         for _ in range(count):
-            yield download(session, url, timeout=timeout)
+            try:
+                yield download(session, url, timeout=timeout)
+
+            except SpeedTestError as error:
+                yield error
 
 
 def download(session: requests.Session, url: str, *, timeout: float) -> DownloadResult:
@@ -72,12 +79,12 @@ def download(session: requests.Session, url: str, *, timeout: float) -> Download
 
     # Reading the raw stream bypasses requests, so network errors come straight from urllib3.
     except (requests.RequestException, urllib3.exceptions.HTTPError) as error:
-        raise SpeedTestError(f"Download failed: {error}") from error
+        raise SpeedTestError(str(error)) from error
 
     elapsed = time.perf_counter() - start
 
     if not size_bytes:
-        raise SpeedTestError("Download failed: no data received")
+        raise SpeedTestError("no data received")
 
     return DownloadResult(size_bytes, elapsed)
 
