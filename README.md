@@ -41,6 +41,14 @@ average speed = 86.3 Mbit/s
 
 Use `-c N` or `--count N` to set how many times to download the file (10 by default).
 
+## Units
+
+- **Speed** is shown in megabits per second (Mbit/s), where 1 Mbit = 1,000,000 bits.
+  This is the unit internet providers use for their plans, so you can compare the result
+  with what you pay for. To get megabytes per second (MB/s), divide by 8.
+- **Data** is shown in bytes, counted as received over the network.
+- **Time** is shown in milliseconds (ms) for each download and in seconds (s) for the total.
+
 Press Ctrl+C to stop early and still see the statistics. If a download fails, `pong` prints
 the reason and the statistics so far, and exits with code 1.
 
