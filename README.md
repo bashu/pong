@@ -5,9 +5,9 @@
 | Name                     |    Stmts |     Miss |   Cover |   Missing |
 |------------------------- | -------: | -------: | ------: | --------: |
 | src/pong/\_\_init\_\_.py |        0 |        0 |    100% |           |
-| src/pong/cli.py          |       65 |       65 |      0% |     1-135 |
-| src/pong/speedtest.py    |       51 |        3 |     94% |30, 45, 80 |
-| **TOTAL**                |  **116** |   **68** | **41%** |           |
+| src/pong/cli.py          |       66 |       26 |     61% |23-32, 40-41, 74-108, 134-136 |
+| src/pong/speedtest.py    |       54 |        2 |     96% |    46, 87 |
+| **TOTAL**                |  **120** |   **28** | **77%** |           |
 
 
 ## Setup coverage badge
