@@ -1,6 +1,11 @@
 import pytest
 
-from pong.speedtest import SpeedTestError, run_speedtest
+from pong.speedtest import (
+    DownloadResult,
+    SpeedTestError,
+    calculate_statistics,
+    run_speedtest,
+)
 
 URL = "https://example.com/file"
 
@@ -19,3 +24,27 @@ def test_run_speedtest_fails_on_http_error(mocked_responses):
 
     with pytest.raises(SpeedTestError, match="404 Client Error"):
         list(run_speedtest(URL))
+
+
+def test_calculate_statistics_summarizes_downloads():
+    results = [
+        DownloadResult(1000, 0.1),
+        DownloadResult(2000, 0.2),
+        DownloadResult(3000, 0.3),
+    ]
+
+    summary = calculate_statistics(results)
+
+    assert summary.count == 3
+    assert summary.total_bytes == 6000
+    assert summary.total_seconds == pytest.approx(0.6)
+    assert summary.min_seconds == pytest.approx(0.1)
+    assert summary.avg_seconds == pytest.approx(0.2)
+    assert summary.max_seconds == pytest.approx(0.3)
+    assert summary.stddev_seconds == pytest.approx(0.0816497)
+    assert summary.speed == pytest.approx(80000)
+
+
+def test_calculate_statistics_requires_results():
+    with pytest.raises(ValueError, match="at least one download result is required"):
+        calculate_statistics([])
