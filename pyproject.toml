@@ -20,7 +20,7 @@ classifiers = [
 ]
 dependencies = [
   "requests>=2.34.2",
-  "urllib3>=2.8",
+  "urllib3>=2.8.1",
 ]
 urls.Homepage = "https://github.com/bashu/pong"
 scripts.pong = "pong.cli:main"
